@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
@@ -232,11 +230,18 @@ elif page == "Price Estimator":
         row.loc[0, "GrLivArea"] = living_area
         row.loc[0, "TotalBsmtSF"] = basement_area
         row.loc[0, "YearBuilt"] = year_built
+        sale_year = min(2010, max(int(row.loc[0, "YrSold"]), year_built))
+        row.loc[0, "YrSold"] = sale_year
+        row.loc[0, "YearRemodAdd"] = max(year_built, min(int(row.loc[0, "YearRemodAdd"]), sale_year))
+        row.loc[0, "TotRmsAbvGrd"] = bedrooms + max(
+            0, round((raw["TotRmsAbvGrd"] - raw["BedroomAbvGr"]).median())
+        )
         row.loc[0, "GarageCars"] = garage_cars
         garage_area_values = raw.loc[raw["GarageCars"] == garage_cars, "GarageArea"].dropna()
         typical_garage_area = garage_area_values.median() if not garage_area_values.empty else raw["GarageArea"].median()
         row.loc[0, "GarageArea"] = 0 if garage_cars == 0 else typical_garage_area
         if garage_cars == 0:
+            row.loc[0, "GarageYrBlt"] = float("nan")
             for col in ["GarageType", "GarageFinish", "GarageQual", "GarageCond"]:
                 if col in row:
                     row.loc[0, col] = "None"
